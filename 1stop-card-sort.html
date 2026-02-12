@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>1 Stop | Transaction Flow Card Sort</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0D1B2A;
+    --navy-mid: #152232;
+    --navy-light: #1e3348;
+    --blue: #1B6CA8;
+    --blue-light: #2589D0;
+    --gold: #F4A932;
+    --gold-light: #FFC96B;
+    --green: #27C97A;
+    --red: #E8435A;
+    --white: #F0F4FA;
+    --gray: #7A92AD;
+    --z-start: #2589D0;
+    --z-during: #9B59B6;
+    --z-end: #1ABC9C;
+    --z-break: #E74C3C;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--navy);
+    color: var(--white);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    height: 100vh;
+    max-height: 100vh;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .app::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 15% 10%, rgba(37,137,208,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 40% at 85% 90%, rgba(155,89,182,0.1) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* HEADER */
+  .header {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 10px rgba(244,169,50,0.6);
+  }
+
+  .brand-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .header-center { text-align: center; }
+
+  .header-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .header-sub {
+    font-size: 11px;
+    color: var(--gray);
+    margin-top: 1px;
+  }
+
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 160px;
+    justify-content: flex-end;
+  }
+
+  .progress-track {
+    width: 100px; height: 5px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blue-light), var(--gold));
+    border-radius: 10px;
+    width: 0%;
+    transition: width 0.5s ease;
+  }
+
+  .progress-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gray);
+    white-space: nowrap;
+  }
+
+  /* ZONES ROW */
+  .zones-row {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .zone {
+    border-radius: 12px;
+    padding: 10px 12px;
+    border: 2px dashed rgba(255,255,255,0.12);
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+    min-height: 82px;
+  }
+
+  .zone::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+    opacity: 0.07;
+    pointer-events: none;
+  }
+
+  .zone[data-zone="start"]::after    { background: var(--z-start); }
+  .zone[data-zone="during"]::after   { background: var(--z-during); }
+  .zone[data-zone="end"]::after      { background: var(--z-end); }
+  .zone[data-zone="breaking"]::after { background: var(--z-break); }
+
+  .zone.drag-over { border-style: solid; transform: scale(1.03); }
+  .zone[data-zone="start"].drag-over    { border-color: var(--z-start);   box-shadow: 0 0 20px rgba(37,137,208,0.3); }
+  .zone[data-zone="during"].drag-over   { border-color: var(--z-during);  box-shadow: 0 0 20px rgba(155,89,182,0.3); }
+  .zone[data-zone="end"].drag-over      { border-color: var(--z-end);     box-shadow: 0 0 20px rgba(26,188,156,0.3); }
+  .zone[data-zone="breaking"].drag-over { border-color: var(--z-break);   box-shadow: 0 0 20px rgba(231,76,60,0.3); }
+
+  .zone-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 6px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .zone-icon { font-size: 14px; line-height: 1; }
+
+  .zone-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    line-height: 1.2;
+  }
+
+  .zone[data-zone="start"]    .zone-title { color: #6EC6FF; }
+  .zone[data-zone="during"]   .zone-title { color: #CE93D8; }
+  .zone[data-zone="end"]      .zone-title { color: #4DD0B3; }
+  .zone[data-zone="breaking"] .zone-title { color: #FF8A80; }
+
+  .zone-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    position: relative;
+    z-index: 1;
+    min-height: 22px;
+  }
+
+  .zone-pill {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 700;
+    animation: popIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+
+  .zone[data-zone="start"]    .zone-pill.ok { background: rgba(37,137,208,0.3);  color: #6EC6FF; }
+  .zone[data-zone="during"]   .zone-pill.ok { background: rgba(155,89,182,0.3);  color: #CE93D8; }
+  .zone[data-zone="end"]      .zone-pill.ok { background: rgba(26,188,156,0.3);  color: #4DD0B3; }
+  .zone[data-zone="breaking"] .zone-pill.ok { background: rgba(231,76,60,0.3);   color: #FF8A80; }
+  .zone-pill.err                             { background: rgba(232,67,90,0.2);   color: var(--red); }
+
+  .zone-drop-hint {
+    font-size: 10px;
+    color: rgba(255,255,255,0.2);
+    font-style: italic;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* CARD AREA */
+  .card-area {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 20px;
+    overflow: hidden;
+  }
+
+  .card-counter {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gray);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .sort-card {
+    background: #FFFFFF;
+    border-radius: 20px;
+    padding: 26px 30px;
+    max-width: 500px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 4px 20px rgba(0,0,0,0.3);
+    position: relative;
+    cursor: grab;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .sort-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--blue-light), var(--gold));
+  }
+
+  .sort-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 30px 70px rgba(0,0,0,0.55);
+  }
+
+  .sort-card.dragging {
+    cursor: grabbing;
+    transform: rotate(3deg) scale(1.03);
+    opacity: 0.85;
+  }
+
+  .sort-card.exit-left  { animation: exitLeft  0.35s ease forwards; }
+  .sort-card.exit-right { animation: exitRight 0.35s ease forwards; }
+
+  @keyframes exitLeft  { to { transform: translateX(-130%) rotate(-8deg); opacity: 0; } }
+  @keyframes exitRight { to { transform: translateX(130%)  rotate( 8deg); opacity: 0; } }
+  @keyframes cardIn    { from { transform: translateY(40px) scale(0.93); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  .card-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 10px;
+    font-weight: 800;
+    color: rgba(13,27,42,0.25);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .card-body {
+    font-size: 16px;
+    line-height: 1.6;
+    color: #1a2e42;
+  }
+
+  .card-hint {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 11px;
+    color: rgba(13,27,42,0.3);
+  }
+
+  .float { animation: floatUD 2s ease-in-out infinite; }
+  @keyframes floatUD { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
+
+  /* ZONE BUTTONS */
+  .zone-buttons {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .zone-btn {
+    padding: 9px 18px;
+    border-radius: 30px;
+    border: 1.5px solid;
+    background: transparent;
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .zone-btn[data-zone="start"]    { border-color: var(--z-start);  color: #6EC6FF; }
+  .zone-btn[data-zone="during"]   { border-color: var(--z-during); color: #CE93D8; }
+  .zone-btn[data-zone="end"]      { border-color: var(--z-end);    color: #4DD0B3; }
+  .zone-btn[data-zone="breaking"] { border-color: var(--z-break);  color: #FF8A80; }
+
+  .zone-btn:hover { color: var(--navy); transform: scale(1.05); }
+  .zone-btn[data-zone="start"]:hover    { background: var(--z-start); }
+  .zone-btn[data-zone="during"]:hover   { background: var(--z-during); }
+  .zone-btn[data-zone="end"]:hover      { background: var(--z-end); }
+  .zone-btn[data-zone="breaking"]:hover { background: var(--z-break); }
+
+  /* BOTTOM */
+  .bottom-bar {
+    position: relative; z-index: 1;
+    padding: 8px 24px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .bottom-bar p { font-size: 11px; color: rgba(255,255,255,0.18); font-style: italic; }
+
+  /* MODAL */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(5,12,20,0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+
+  .overlay.show { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--navy-mid);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 24px;
+    padding: 30px;
+    max-width: 500px;
+    width: 100%;
+    box-shadow: 0 40px 100px rgba(0,0,0,0.6);
+    transform: translateY(24px) scale(0.96);
+    transition: transform 0.35s cubic-bezier(0.34,1.2,0.64,1);
+    max-height: 88vh;
+    overflow-y: auto;
+  }
+
+  .overlay.show .modal { transform: translateY(0) scale(1); }
+
+  .modal-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 13px;
+    border-radius: 20px;
+    font-family: 'Syne', sans-serif;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .modal-status.ok  { background: rgba(39,201,122,0.12); color: var(--green); border: 1px solid rgba(39,201,122,0.25); }
+  .modal-status.err { background: rgba(232,67,90,0.12);  color: var(--red);   border: 1px solid rgba(232,67,90,0.25); }
+
+  .modal-heading {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 12px;
+    line-height: 1.2;
+  }
+
+  .modal-quote {
+    background: rgba(255,255,255,0.04);
+    border-left: 3px solid rgba(255,255,255,0.1);
+    border-radius: 0 10px 10px 0;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-style: italic;
+    color: var(--gray);
+    line-height: 1.5;
+    margin-bottom: 14px;
+  }
+
+  .modal-body {
+    font-size: 14.5px;
+    line-height: 1.7;
+    color: rgba(240,244,250,0.85);
+    margin-bottom: 16px;
+  }
+
+  .modal-where {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(244,169,50,0.08);
+    border: 1px solid rgba(244,169,50,0.2);
+    border-radius: 10px;
+    padding: 9px 13px;
+    font-size: 13px;
+    margin-bottom: 20px;
+    color: var(--gold-light);
+  }
+
+  .modal-where strong {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .modal-cta {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: 0.5px;
+  }
+
+  .modal-cta.ok-btn  { background: linear-gradient(135deg, #27C97A, #1aad6e); color: #fff; }
+  .modal-cta.err-btn { background: linear-gradient(135deg, var(--blue-light), var(--blue)); color: #fff; }
+  .modal-cta:hover   { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+
+  /* RESULTS */
+  .results {
+    position: fixed; inset: 0;
+    background: var(--navy);
+    z-index: 300;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 24px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+    overflow-y: auto;
+  }
+
+  .results.show { opacity: 1; pointer-events: all; }
+
+  .results-inner {
+    max-width: 540px;
+    width: 100%;
+    text-align: center;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .score-ring {
+    width: 140px; height: 140px;
+    margin: 0 auto 24px;
+    position: relative;
+  }
+
+  .score-ring svg { transform: rotate(-90deg); }
+  .ring-bg   { fill: none; stroke: rgba(255,255,255,0.07); stroke-width: 9; }
+  .ring-fill {
+    fill: none; stroke-width: 9; stroke-linecap: round;
+    stroke-dasharray: 345; stroke-dashoffset: 345;
+    transition: stroke-dashoffset 1.6s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .score-label {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+
+  .score-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 38px; font-weight: 800; line-height: 1;
+  }
+
+  .score-sub {
+    font-size: 11px; color: var(--gray);
+    margin-top: 2px; letter-spacing: 1px; text-transform: uppercase;
+  }
+
+  .results-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 24px; font-weight: 800;
+    margin-bottom: 10px; line-height: 1.2;
+  }
+
+  .results-msg {
+    font-size: 14px; color: var(--gray);
+    line-height: 1.7; max-width: 440px;
+    margin: 0 auto 24px;
+  }
+
+  .stats-row {
+    display: flex; justify-content: center;
+    gap: 14px; margin-bottom: 28px; flex-wrap: wrap;
+  }
+
+  .stat {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px; padding: 14px 22px; min-width: 86px;
+  }
+
+  .stat-n {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px; font-weight: 800;
+    line-height: 1; margin-bottom: 4px;
+  }
+
+  .stat-lbl { font-size: 11px; color: var(--gray); text-transform: uppercase; letter-spacing: 1px; }
+  .stat.c .stat-n { color: var(--green); }
+  .stat.i .stat-n { color: var(--red); }
+  .stat.t .stat-n { color: var(--gold); }
+
+  .reflect-box {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 18px; padding: 22px;
+    text-align: left; margin-bottom: 22px;
+  }
+
+  .reflect-eyebrow {
+    font-family: 'Syne', sans-serif;
+    font-size: 10px; font-weight: 800;
+    letter-spacing: 2.5px; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 10px;
+  }
+
+  .reflect-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+
+  .rtab {
+    padding: 5px 13px; border-radius: 20px;
+    font-size: 11px; font-weight: 500;
+    cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: transparent; color: var(--gray);
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .rtab.on {
+    background: rgba(244,169,50,0.12);
+    border-color: rgba(244,169,50,0.4);
+    color: var(--gold);
+  }
+
+  .reflect-q {
+    font-size: 14px; font-weight: 500;
+    line-height: 1.6; margin-bottom: 12px;
+    color: var(--white);
+  }
+
+  .reflect-ta {
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 10px; padding: 11px 13px;
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; resize: none; height: 76px;
+    outline: none; transition: border-color 0.2s;
+  }
+
+  .reflect-ta:focus { border-color: rgba(244,169,50,0.35); }
+  .reflect-ta::placeholder { color: rgba(255,255,255,0.2); }
+
+  .retry-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 13px 32px;
+    background: linear-gradient(135deg, var(--blue-light), var(--blue));
+    color: #fff; border: none; border-radius: 12px;
+    font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: all 0.2s ease; letter-spacing: 0.5px;
+  }
+
+  .retry-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(27,108,168,0.45); }
+
+  @media (max-width: 600px) {
+    .brand-name { display: none; }
+    .sort-card { padding: 18px 20px; }
+    .card-body { font-size: 14px; }
+    .zone-btn  { padding: 8px 12px; font-size: 10px; }
+  }
+
+  @media (max-height: 650px) {
+    .card-body { font-size: 14px; }
+    .card-hint { display: none; }
+    .zone-buttons { margin-top: 10px; }
+    .sort-card { padding: 18px 22px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div class="brand-name">1 Stop</div>
+    </div>
+    <div class="header-center">
+      <div class="header-title">Transaction Flow Card Sort</div>
+      <div class="header-sub">Sort each card into the correct phase</div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-track">
+        <div class="progress-fill" id="prog-fill"></div>
+      </div>
+      <div class="progress-label" id="prog-label">0 / 18</div>
+    </div>
+  </header>
+
+  <!-- ZONES -->
+  <div class="zones-row">
+    <div class="zone" data-zone="start" id="zone-start">
+      <div class="zone-head">
+        <span class="zone-icon">👋</span>
+        <span class="zone-title">Start of<br>Interaction</span>
+      </div>
+      <div class="zone-pills" id="pills-start">
+        <span class="zone-drop-hint">Drop here</span>
+      </div>
+    </div>
+    <div class="zone" data-zone="during" id="zone-during">
+      <div class="zone-head">
+        <span class="zone-icon">⚡</span>
+        <span class="zone-title">During the<br>Transaction</span>
+      </div>
+      <div class="zone-pills" id="pills-during">
+        <span class="zone-drop-hint">Drop here</span>
+      </div>
+    </div>
+    <div class="zone" data-zone="end" id="zone-end">
+      <div class="zone-head">
+        <span class="zone-icon">✅</span>
+        <span class="zone-title">Ending the<br>Transaction</span>
+      </div>
+      <div class="zone-pills" id="pills-end">
+        <span class="zone-drop-hint">Drop here</span>
+      </div>
+    </div>
+    <div class="zone" data-zone="breaking" id="zone-breaking">
+      <div class="zone-head">
+        <span class="zone-icon">⚠️</span>
+        <span class="zone-title">Breaking the<br>Standard</span>
+      </div>
+      <div class="zone-pills" id="pills-breaking">
+        <span class="zone-drop-hint">Drop here</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARD AREA -->
+  <div class="card-area">
+    <div class="card-counter" id="card-counter">Card 1 of 18</div>
+
+    <div class="sort-card" id="sort-card" draggable="true">
+      <div class="card-num"  id="card-num">Card 01</div>
+      <div class="card-body" id="card-body"></div>
+      <div class="card-hint">
+        <span class="float">↑</span>
+        <span>Drag to a zone above — or tap a button below</span>
+        <span class="float">↑</span>
+      </div>
+    </div>
+
+    <div class="zone-buttons">
+      <button class="zone-btn" data-zone="start"    onclick="sortCard('start')">👋 Start</button>
+      <button class="zone-btn" data-zone="during"   onclick="sortCard('during')">⚡ During</button>
+      <button class="zone-btn" data-zone="end"      onclick="sortCard('end')">✅ End</button>
+      <button class="zone-btn" data-zone="breaking" onclick="sortCard('breaking')">⚠️ Breaking</button>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="bottom-bar">
+    <p>Stop &amp; Learn — 1 Stop Money Centers</p>
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-status"  id="modal-status"></div>
+    <div class="modal-heading" id="modal-heading"></div>
+    <div class="modal-quote"   id="modal-quote"></div>
+    <div class="modal-body"    id="modal-body"></div>
+    <div class="modal-where"   id="modal-where" style="display:none"></div>
+    <button class="modal-cta"  id="modal-cta">Got it — Next Card</button>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div class="results" id="results">
+  <div class="results-inner">
+    <div class="score-ring">
+      <svg width="140" height="140" viewBox="0 0 140 140">
+        <circle class="ring-bg"   cx="70" cy="70" r="55"/>
+        <circle class="ring-fill" id="ring-fill" cx="70" cy="70" r="55"/>
+      </svg>
+      <div class="score-label">
+        <div class="score-num" id="score-num">0%</div>
+        <div class="score-sub">Score</div>
+      </div>
+    </div>
+
+    <div class="results-title" id="res-title"></div>
+    <div class="results-msg"   id="res-msg"></div>
+
+    <div class="stats-row">
+      <div class="stat c"><div class="stat-n" id="s-correct">0</div><div class="stat-lbl">Correct</div></div>
+      <div class="stat i"><div class="stat-n" id="s-wrong">0</div><div class="stat-lbl">Incorrect</div></div>
+      <div class="stat t"><div class="stat-n">18</div><div class="stat-lbl">Total</div></div>
+    </div>
+
+    <div class="reflect-box">
+      <div class="reflect-eyebrow">Reflect &amp; Commit</div>
+      <div class="reflect-tabs">
+        <button class="rtab on" onclick="setPrompt(0,this)">Option A</button>
+        <button class="rtab"    onclick="setPrompt(1,this)">Option B</button>
+      </div>
+      <div class="reflect-q" id="reflect-q"></div>
+      <textarea class="reflect-ta" placeholder="Type your thoughts here..."></textarea>
+    </div>
+
+    <button class="retry-btn" onclick="resetAll()">↺ Try Again</button>
+  </div>
+</div>
+
+<script>
+const CARDS = [
+  { id:1,  zone:'start',    text:"A customer thinks they need a simple renewal — but something in their record doesn't match. This step is what catches it before it becomes their problem.", good:"Exactly right! Catching it here means they leave with everything handled — no surprises, no second trip.", bad:"This one belongs at the Start. Taking a moment to fully understand the transaction before you begin is what ensures the customer gets the right service. Skip it and you risk processing the wrong transaction entirely — and now the customer who came to us for convenience has to come back to fix a mistake that should never have happened. That's a loss of trust that's hard to recover.", zoneName:"Start of Interaction" },
+  { id:2,  zone:'start',    text:"The customer doesn't know what this is going to cost until you tell them — right now, before anything starts.", good:"Yes! Quoting upfront builds instant trust. No surprises at the end means a customer who feels taken care of from the start.", bad:"This belongs at the Start. Telling the customer the total before you begin sets the tone for everything that follows. Skip it and you risk a customer who feels blindsided at the end — and a customer who feels surprised by the price doesn't feel taken care of. That moment of frustration can cost you the review, the return visit, and the referral.", zoneName:"Start of Interaction" },
+  { id:3,  zone:'start',    text:"You call their name, make eye contact, and give them your full attention before touching the keyboard.", good:"That's it! That first moment tells the customer they made the right choice walking through our door.", bad:"This is a Start moment. The way we bring a customer to the window is the first impression they carry through the entire transaction. Get it wrong and the customer is already on guard before anything has been processed. A customer who doesn't feel welcomed is one who is already comparing us to every other option they have.", zoneName:"Start of Interaction" },
+  { id:4,  zone:'start',    text:"You've pulled up their record and something feels unfamiliar. Before moving forward you pause and verify the correct process.", good:"Right call! Verifying before you start means the transaction gets done right the first time — every time.", bad:"This belongs at the Start. Confirming an unfamiliar transaction before you begin is what keeps errors from happening in the first place. Skip it and you're guessing — and a transaction processed incorrectly means the customer has to come back, wait again, and wonder why we didn't get it right the first time. That's exactly the experience they were paying to avoid.", zoneName:"Start of Interaction" },
+  { id:5,  zone:'during',   text:"While you're processing, you ask about their weekend. The customer relaxes and starts talking.", good:"Exactly! A customer who feels comfortable is a customer who comes back. That connection is what sets us apart.", bad:"This one happens During the transaction. Staying engaged while you process isn't just friendliness — it's what keeps the customer comfortable enough to speak up if something sounds off. Go silent and you lose that safety net. Errors that could have been caught at the window get discovered later, and a customer who felt ignored isn't coming back to tell their friends about us.", zoneName:"During the Transaction" },
+  { id:6,  zone:'during',   text:"The customer mentions they just bought a car from someone on Facebook. You hear an opportunity.", good:"Nice catch! Listening for that moment means they leave with everything handled instead of figuring it out somewhere else.", bad:"This belongs During the transaction. The best offers come from the conversation — and when you hear something relevant and don't act on it, the customer leaves without something they actually needed. They'll find it somewhere else. And when they realize we could have handled it that day, we've lost the chance to be their one stop for everything.", zoneName:"During the Transaction" },
+  { id:7,  zone:'during',   text:"The customer doesn't have insurance lined up yet. You let them know you can help with that right here.", good:"Yes! One stop means one stop. If we can handle it here, they never have to make that extra call.", bad:"This belongs During the transaction. When the opportunity comes up naturally the offer takes seconds and means the customer can leave with everything handled. Miss that moment and they walk out still needing insurance — they'll find it somewhere else, and next time they might find everything else somewhere else too.", zoneName:"During the Transaction" },
+  { id:8,  zone:'during',   text:"The answer isn't straightforward — but instead of shutting it down, you walk them through what can be done.", good:"That's the standard! Customers remember who looked for a way forward. That effort is what builds loyalty.", bad:"This is a During moment. When something doesn't line up, how we respond in that moment defines the experience. Shut it down too quickly and the customer leaves feeling like we failed them — not that the situation was complicated. They came to us because we make things easier. A team member who stops looking for options stops being the reason customers choose us.", zoneName:"During the Transaction" },
+  { id:9,  zone:'during',   text:"The transaction is going smoothly and the customer seems happy. This is the moment you bring up the Google review.", good:"Perfect timing! Asking midway while the experience is fresh is what makes the review actually happen.", bad:"This belongs During the transaction. Midway through is the sweet spot — the experience is fresh, the customer is engaged, and the ask feels like a natural part of the conversation. Waiting until the very end makes it feel like an obligation rather than a genuine ask.", zoneName:"During the Transaction" },
+  { id:10, zone:'end',      text:"Before you finalize anything, you go back through what was entered and make sure it lines up with what's in front of you.", good:"Exactly right! A quick double check here keeps a small error from becoming a big problem for everyone.", bad:"This is an End step. Verifying what was entered before the customer leaves is what keeps small errors from becoming big problems. Let it slide and you're looking at callbacks, corrections, and a compliance issue that could have been caught in ten seconds. Worse — the customer finds out something was wrong after they thought it was handled. That's not a recoverable experience.", zoneName:"Ending the Transaction" },
+  { id:11, zone:'end',      text:"You check that every document scanned clearly and attached correctly before the customer walks away.", good:"Right! Ten seconds now closes the door on a compliance issue that could have taken much longer to fix.", bad:"This belongs at the End. A missing or blurry scan discovered after the customer leaves means more work for everyone — including a customer who thought they were done finding out they're not. That phone call back is an interruption to their day that should never have been necessary. Ten seconds at the window protects them, you, and the company.", zoneName:"Ending the Transaction" },
+  { id:12, zone:'end',      text:"You tell the customer exactly what was completed today and what, if anything, still needs to happen.", good:"Yes! A customer who leaves knowing exactly what happened doesn't need to call back — that's a complete experience.", bad:"This is an End moment. Customers who leave without a clear explanation will second guess what happened and call back with questions. Worse — if something was pending and they didn't know it, they'll blame us when it doesn't show up. Clarity at the close is what sends them out the door confident instead of confused.", zoneName:"Ending the Transaction" },
+  { id:13, zone:'end',      text:"You mention that their registration will be up again in twelve months and that you'll be here when it is.", good:"That's how transactions become relationships! A specific invitation to return tells them we'll be here when they need us.", bad:"This belongs at the End. A warm specific close is what turns a satisfied customer into a returning one. Skip it and the transaction just ends — no connection, no reason to come back, no relationship. A customer who doesn't feel invited back is one who might try somewhere else next time just to see what else is out there.", zoneName:"Ending the Transaction" },
+  { id:14, zone:'end',      text:"You follow up on the Google review before they leave and help them complete it if they need it.", good:"Nice! Closing the loop before they walk out is what turns a good experience into a five star review.", bad:"This is an End step. The ask midway through plants the seed but following up before they leave is what makes it happen. Let them walk out without completing it and it almost never gets done. Every review we lose is a missed opportunity to show the next person looking for an alternative to the DMV that we are the answer.", zoneName:"Ending the Transaction" },
+  { id:15, zone:'breaking', text:"The customer seems to know exactly what they want so you skip the clarifying questions and get straight to it.", good:"Good catch! Assumptions are where transactions go wrong. One question takes seconds — fixing the wrong transaction doesn't.", bad:"This belongs in Breaking the Standard. A customer who seems sure of what they need and a transaction that's actually correct aren't always the same thing. Skip the clarifying questions and you're betting on an assumption — and a transaction processed wrong means they're back in line, frustrated, wondering why we didn't just ask. That's the opposite of the experience they came for.", zoneName:"Breaking the Standard" },
+  { id:16, zone:'breaking', text:"The customer mentions they're in a hurry so you decide not to mention any additional services.", good:"Exactly! A quick relevant offer isn't slowing them down — it's making sure they don't have to make a second trip.", bad:"This belongs in Breaking the Standard. A quick relevant offer doesn't slow anyone down — but skipping it means the customer leaves without something they actually needed. They'll make a second trip somewhere else to get it sorted. That second trip is exactly what they paid us to prevent. Silence isn't speed — it's a missed opportunity to fully serve them.", zoneName:"Breaking the Standard" },
+  { id:17, zone:'breaking', text:"It's been a long day and the customer is difficult, so you do the minimum to get them through and move on.", good:"That took self awareness! The standard doesn't change based on how the day is going. Every customer deserves the full experience.", bad:"This belongs in Breaking the Standard. It's human to want to move past a difficult interaction but the moment we adjust our service based on how we feel, the standard stops being a standard. That customer chose us. They deserve the full experience regardless of how the conversation is going. A team member who folds under pressure is one the customer can't count on — and they won't.", zoneName:"Breaking the Standard" },
+  { id:18, zone:'breaking', text:"Things are busy and you skip asking for the Google review altogether.", good:"Exactly right! Busy days are when it matters most — every review we capture tells the next customer we're the better choice.", bad:"This belongs in Breaking the Standard. Busy days are actually when it matters most — you're serving more customers, which means more chances to grow our reputation. Skip it consistently and the reviews stop coming in, new customers stop finding us, and the business quietly shrinks while we're too busy to notice. Fifteen seconds every transaction compounds into something that protects everyone's livelihood.", zoneName:"Breaking the Standard" }
+];
+
+const PROMPTS = [
+  "Think about your last few transactions. Which phase — Start, During, or Close — is hardest for you to stay consistent with when things get busy? What's one thing you'll do differently tomorrow?",
+  "Think about the last customer who left your window smiling. What did you do in that transaction that made the difference? That's your standard. How do you bring that to every transaction?"
+];
+
+let deck=[], idx=0, correct=0, wrong=0, audioCtx=null;
+
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+
+function getAudio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+
+function playOk(){
+  try{const c=getAudio();[[523,0],[659,0.1],[784,0.2]].forEach(([f,t])=>{const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(0.15,c.currentTime+t);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+t+0.3);o.start(c.currentTime+t);o.stop(c.currentTime+t+0.35);});}catch(e){}
+}
+
+function playErr(){
+  try{const c=getAudio();const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=200;o.type='sawtooth';g.gain.setValueAtTime(0.12,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.45);o.start(c.currentTime);o.stop(c.currentTime+0.5);}catch(e){}
+}
+
+function loadCard(){
+  if(idx>=deck.length)return;
+  const card=deck[idx];
+  const el=document.getElementById('sort-card');
+  el.style.animation='none';
+  void el.offsetHeight;
+  el.style.animation='cardIn 0.4s cubic-bezier(0.34,1.2,0.64,1) both';
+  document.getElementById('card-num').textContent=`Card ${String(card.id).padStart(2,'0')}`;
+  document.getElementById('card-body').textContent=card.text;
+  document.getElementById('card-counter').textContent=`Card ${idx+1} of 18`;
+}
+
+function sortCard(zoneName){
+  if(idx>=deck.length)return;
+  const card=deck[idx];
+  const isOk=card.zone===zoneName;
+  isOk?(correct++,playOk()):(wrong++,playErr());
+  addPill(zoneName,isOk);
+  const done=idx+1;
+  document.getElementById('prog-fill').style.width=(done/18*100)+'%';
+  document.getElementById('prog-label').textContent=`${done} / 18`;
+  const el=document.getElementById('sort-card');
+  el.classList.add(isOk?'exit-right':'exit-left');
+  setTimeout(()=>{el.classList.remove('exit-right','exit-left');showModal(card,isOk);},340);
+}
+
+function addPill(zoneName,isOk){
+  const c=document.getElementById(`pills-${zoneName}`);
+  const hint=c.querySelector('.zone-drop-hint');
+  if(hint)hint.remove();
+  const p=document.createElement('div');
+  p.className=`zone-pill ${isOk?'ok':'err'}`;
+  p.textContent=isOk?'✓':'✗';
+  c.appendChild(p);
+}
+
+function showModal(card,isOk){
+  const ov=document.getElementById('overlay');
+  document.getElementById('modal-status').className=`modal-status ${isOk?'ok':'err'}`;
+  document.getElementById('modal-status').innerHTML=isOk?'✓ &nbsp;Correct Placement':'✗ &nbsp;Not Quite';
+  document.getElementById('modal-heading').textContent=isOk?'Well done!':"Let's revisit this one.";
+  document.getElementById('modal-quote').textContent=`"${card.text}"`;
+  document.getElementById('modal-body').textContent=isOk?card.good:card.bad;
+  const wh=document.getElementById('modal-where');
+  if(!isOk){wh.style.display='flex';wh.innerHTML=`<span>✦</span>&nbsp; This card belongs in: <strong>&nbsp;${card.zoneName}</strong>`;}
+  else{wh.style.display='none';}
+  const btn=document.getElementById('modal-cta');
+  btn.className=`modal-cta ${isOk?'ok-btn':'err-btn'}`;
+  btn.textContent=idx<17?'Got it — Next Card →':'See My Results';
+  ov.classList.add('show');
+  btn.onclick=()=>{
+    ov.classList.remove('show');
+    idx++;
+    if(idx>=deck.length)setTimeout(showResults,300);
+    else loadCard();
+  };
+}
+
+function showResults(){
+  document.getElementById('results').classList.add('show');
+  const pct=Math.round(correct/18*100);
+  const ring=document.getElementById('ring-fill');
+  ring.style.stroke=pct>=80?'var(--green)':pct>=60?'var(--gold)':'var(--red)';
+  setTimeout(()=>{
+    ring.style.strokeDashoffset=345-(345*pct/100);
+    animNum('score-num',0,pct,'%',1500);
+    animNum('s-correct',0,correct,'',1200);
+    animNum('s-wrong',0,wrong,'',1200);
+  },200);
+  const rows=[[90,"You've Got This Flow Down.","You know this flow and you know why it matters. Now it's about making it feel natural every single time — even when it's busy, even when it's hard."],[70,"Solid Foundation.","Strong foundation. Look back at the ones that tripped you up — those are your growth spots. That's where the next level of your game lives."],[0,"This Is Why We Practice.","Review the phases, give it another run, and pay attention to the why behind each step. It's all there. Every rep makes the real thing feel easier."]];
+  const [,title,msg]=rows.find(([min])=>pct>=min);
+  document.getElementById('res-title').textContent=title;
+  document.getElementById('res-msg').textContent=msg;
+  document.getElementById('reflect-q').textContent=PROMPTS[0];
+}
+
+function animNum(id,from,to,sfx,dur){
+  const el=document.getElementById(id);
+  const t0=performance.now();
+  function step(t){const p=Math.min((t-t0)/dur,1);const e=1-Math.pow(1-p,3);el.textContent=Math.round(from+(to-from)*e)+sfx;if(p<1)requestAnimationFrame(step);}
+  requestAnimationFrame(step);
+}
+
+function setPrompt(i,btn){
+  document.querySelectorAll('.rtab').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('reflect-q').textContent=PROMPTS[i];
+}
+
+function resetAll(){
+  correct=0;wrong=0;idx=0;
+  deck=shuffle(CARDS);
+  ['start','during','end','breaking'].forEach(z=>{document.getElementById(`pills-${z}`).innerHTML='<span class="zone-drop-hint">Drop here</span>';});
+  document.getElementById('prog-fill').style.width='0%';
+  document.getElementById('prog-label').textContent='0 / 18';
+  document.getElementById('ring-fill').style.strokeDashoffset='345';
+  document.getElementById('results').classList.remove('show');
+  document.querySelector('.reflect-ta').value='';
+  document.querySelectorAll('.rtab').forEach((b,i)=>b.classList.toggle('on',i===0));
+  loadCard();
+}
+
+// DRAG & DROP
+const cardEl=document.getElementById('sort-card');
+cardEl.addEventListener('dragstart',e=>{cardEl.classList.add('dragging');e.dataTransfer.setData('text/plain','card');});
+cardEl.addEventListener('dragend',()=>{cardEl.classList.remove('dragging');document.querySelectorAll('.zone').forEach(z=>z.classList.remove('drag-over'));});
+document.querySelectorAll('.zone').forEach(zone=>{
+  zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('drag-over');});
+  zone.addEventListener('dragleave',()=>zone.classList.remove('drag-over'));
+  zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('drag-over');sortCard(zone.dataset.zone);});
+});
+
+// TOUCH
+let touchClone=null;
+cardEl.addEventListener('touchstart',e=>{
+  const t=e.touches[0];
+  const r=cardEl.getBoundingClientRect();
+  touchClone=cardEl.cloneNode(true);
+  touchClone.style.cssText=`position:fixed;width:${r.width}px;left:${r.left}px;top:${r.top}px;opacity:0.85;pointer-events:none;z-index:999;transform:rotate(2deg) scale(1.04);box-shadow:0 20px 60px rgba(0,0,0,0.6);transition:none;border-radius:20px;background:#fff;`;
+  document.body.appendChild(touchClone);
+  cardEl.style.opacity='0.2';
+},{passive:true});
+
+document.addEventListener('touchmove',e=>{
+  if(!touchClone)return;
+  e.preventDefault();
+  const t=e.touches[0];
+  touchClone.style.left=(t.clientX-touchClone.offsetWidth/2)+'px';
+  touchClone.style.top=(t.clientY-touchClone.offsetHeight/2)+'px';
+  document.querySelectorAll('.zone').forEach(z=>z.classList.remove('drag-over'));
+  document.elementFromPoint(t.clientX,t.clientY)?.closest('.zone')?.classList.add('drag-over');
+},{passive:false});
+
+document.addEventListener('touchend',e=>{
+  if(!touchClone)return;
+  const t=e.changedTouches[0];
+  touchClone.remove();touchClone=null;
+  cardEl.style.opacity='1';
+  document.querySelectorAll('.zone').forEach(z=>z.classList.remove('drag-over'));
+  const zone=document.elementFromPoint(t.clientX,t.clientY)?.closest('.zone');
+  if(zone)sortCard(zone.dataset.zone);
+});
+
+// INIT
+deck=shuffle(CARDS);
+loadCard();
+</script>
+</body>
+</html>
